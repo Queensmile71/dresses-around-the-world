@@ -267,7 +267,7 @@ function load(id){
     layer=octx.createImageData(W,H);px=new Uint32Array(layer.data.buffer);undo=[];
     const saved=store.art[id];
     if(saved){const sv=new Image();sv.onload=()=>{if(seq!==loadSeq)return;octx.clearRect(0,0,W,H);octx.drawImage(sv,0,0);layer=octx.getImageData(0,0,W,H);px=new Uint32Array(layer.data.buffer);render()};sv.src=saved}
-    render();updBtns();};
+    render();updBtns();if(typeof sayName==="function")sayName();};
   img.onerror=()=>say("The picture could not load. Please try again.");
   img.src=ART[id];
   try{history.replaceState(null,"","#"+id)}catch(e){}
@@ -319,8 +319,21 @@ function speak(text,btn){
   if(tts){tts.speak(text,{language:"en",rate:.85}).catch(()=>{}).finally(stop);return}
   stop();say("Sound is not available in this browser.");
 }
-$("spkS").onclick=()=>speak(sentence(cur),$("spkS"));
-$("spkW").onclick=()=>speak(cur.word,$("spkW"));
+/* Recorded audio (QueenSmile voice). Falls back to the device voice if a file is missing. */
+const AUD="";let player=null,interacted=false;
+document.addEventListener("pointerdown",()=>{interacted=true},{capture:true,once:true});
+function playRec(file,text,btn){
+  try{if(player){player.pause();player.currentTime=0}}catch(e){}
+  try{speechSynthesis&&speechSynthesis.cancel()}catch(e){}
+  if(btn)btn.classList.add("on");const stop=()=>{if(btn)btn.classList.remove("on")};
+  const a=new Audio(AUD+file);player=a;
+  a.onended=stop;
+  a.onerror=()=>{stop();if(btn)speak(text,btn)};
+  a.play().catch(()=>{stop();if(btn)speak(text,btn)});
+}
+$("spkS").onclick=()=>playRec(cur.id+"_sentence.mp3",sentence(cur),$("spkS"));
+$("spkW").onclick=()=>playRec(cur.id+"_word.mp3",cur.word,$("spkW"));
+function sayName(){if(interacted&&cur)playRec(cur.id+"_name.mp3",cur.name,null)}
 
 let dl=null;
 $("done").onclick=()=>{store.done[cur.id]=true;persist();progress();
